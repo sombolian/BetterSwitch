@@ -17,7 +17,7 @@ main() {
     [[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]] || stop "$app needs a Mac with Apple silicon."
     [[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ]] || stop "$app needs macOS 14 or later."
     [[ -w /Applications ]] || stop "You need an administrator account to install into Applications."
-    if pgrep -xq "$app"; then stop "$app is open. Quit it, then run this again."; fi
+    if pgrep -xq "$app"; then stop "$app is open. Quit it with the power button in its settings, then run this again."; fi
 
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT

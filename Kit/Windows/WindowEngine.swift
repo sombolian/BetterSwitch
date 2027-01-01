@@ -367,6 +367,11 @@ final class WindowEngine {
             perform(.focus, on: window, completion: completion)
             return
         }
+        if pid == ownPID {
+            OwnWindows.reopen()
+            DispatchQueue.main.async { completion?(true) }
+            return
+        }
         guard let app = app(pid), !app.isTerminated else {
             DispatchQueue.main.async { completion?(false) }
             return

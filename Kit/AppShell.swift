@@ -47,12 +47,22 @@ class BetterApp: NSObject, NSApplicationDelegate {
     /// The app then stays in the Dock and in ⌘Tab.
     var staysInDock: Bool { false }
     func windowWillShow() {}
+    /// True for an app that does its work without windows, such as waiting for its keys.
+    /// Whoever quits it while a window is open is done with that window, not with the
+    /// work: a quit from the Dock, from a preview or with ⌘Q only closes the windows.
+    /// Without any window, and with the button in the app's own window, it really quits.
+    var outlivesItsWindows: Bool { false }
+    /// Closes the windows that `staysInDock` counts.
+    func closeOtherWindows() {}
+    /// The windows are closed, and it goes on.
+    func stayedBehind() {}
 
     let permissions = PermissionCenter.shared
     private var window: MainWindow?
     private var lock: Int32 = -1
     private var launched = false
     private var restarting = false
+    private var leaves = false
     private let router = WindowRouter()
 
     private static let relaunchFlag = "--relaunched"
@@ -92,6 +102,8 @@ class BetterApp: NSObject, NSApplicationDelegate {
         installMenus()
         DistributedNotificationCenter.default().addObserver(
             forName: showRequest, object: nil, queue: .main) { [weak self] _ in self?.showWindow() }
+        // Logging out and shutting down must never wait for an app.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { [weak self] _ in self?.leaves = true }
         permissions.onChange = { [weak self] in self?.permissionsChanged() }
         permissions.onReadyToRestart = { [weak self] in self?.restartSoon() }
         permissions.start(info.needs)
@@ -112,11 +124,37 @@ class BetterApp: NSObject, NSApplicationDelegate {
     /// It does quit the app but does not always open it again, so the app sees
     /// to that itself. A second copy started by macOS just hands over to this one.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Without its permissions it has no work to go on with.
+        if outlivesItsWindows, launched, permissions.requiredGranted, !restarting, !leaves, window != nil || staysInDock, !Self.quitComesFromPrivacySettings, !Self.quitHasReason {
+            closeOtherWindows()
+            closeWindow()
+            stayedBehind()
+            return .terminateCancel
+        }
         guard launched, !restarting, Self.quitComesFromPrivacySettings, canRestart,
               Bundle.main.bundleURL.pathExtension == "app" else { return .terminateNow }
         restarting = true
         openNewCopy { _ in NSApp.reply(toApplicationShouldTerminate: true) }
         return .terminateLater
+    }
+
+    #if DEBUG
+    /// As after a launch, without a window on anybody's screen.
+    func pretendLaunched() { launched = true }
+    #endif
+
+    /// For good, whatever is open.
+    @objc final func quitForGood() {
+        leaves = true
+        NSApp.terminate(nil)
+        // Still here: there was unsaved work.
+        leaves = false
+    }
+
+    /// macOS gives one when the user logs out, restarts or shuts down.
+    private static var quitHasReason: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == AEEventID(kAEQuitApplication) else { return false }
+        return event.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil || event.paramDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil
     }
 
     private static var quitComesFromPrivacySettings: Bool {
@@ -261,7 +299,12 @@ class BetterApp: NSObject, NSApplicationDelegate {
         app.addItem(.separator())
         app.addItem(withTitle: "Hide \(info.name)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(.separator())
-        app.addItem(withTitle: "Quit \(info.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        if outlivesItsWindows {
+            app.addItem(withTitle: "Close \(info.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            let quit = app.addItem(withTitle: "Quit \(info.name)", action: #selector(quitForGood), keyEquivalent: "q")
+            quit.keyEquivalentModifierMask = [.command, .option]
+            quit.target = self
+        } else { app.addItem(withTitle: "Quit \(info.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q") }
 
         let edit = NSMenu(title: "Edit")
         main.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
@@ -426,7 +469,7 @@ struct WindowContent: View {
                 Text("Version " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"))
                     .font(.system(size: 11)).foregroundStyle(.tertiary)
                 Spacer()
-                Button { NSApp.terminate(nil) } label: { RoundIcon(symbol: "power", diameter: 28) }
+                Button { (NSApp.delegate as? BetterApp)?.quitForGood() } label: { RoundIcon(symbol: "power", diameter: 28) }
                     .buttonStyle(.glassRound)
                     .help("Quit \(info.name)").accessibilityLabel("Quit \(info.name)")
             }

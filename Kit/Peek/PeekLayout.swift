@@ -21,6 +21,8 @@ struct PeekLayout: Equatable {
     var cells: [Cell]
     /// Taller than the slab when the list has to scroll.
     var contentHeight: CGFloat
+    /// The buttons of a player, relative to the slab like the cells. Empty for other apps.
+    private(set) var keys: [CGRect] = []
 
     static let cellRadius: CGFloat = 12
     static let pictureRadius: CGFloat = 6
@@ -28,13 +30,14 @@ struct PeekLayout: Equatable {
     private static let titleHeight: CGFloat = 20, rowHeight: CGFloat = 34, margin: CGFloat = 8
     private static let powerSide: CGFloat = 20, iconSide: CGFloat = 16
     static let distance: CGFloat = 8
+    private static let keySize = CGSize(width: 44, height: 28), keyGap: CGFloat = 6
 
     /// - Parameters:
     ///   - windows: each window's own size.
     ///   - titleWidths: how wide each title would like to be, for the list.
     ///   - area: the part of the screen the popup may use.
     init(windows: [CGSize], titleWidths: [CGFloat], anchor: CGRect, edge: PeekEdge, area: CGRect,
-         previewHeight: CGFloat, showsPictures: Bool = true) {
+         previewHeight: CGFloat, showsPictures: Bool = true, hasTransport: Bool = false) {
         let room = area.insetBy(dx: Self.margin, dy: Self.margin)
         let isSide = edge != .bottom
         let depth = isSide ? (edge == .left ? room.maxX - anchor.maxX : anchor.minX - room.minX)
@@ -43,7 +46,15 @@ struct PeekLayout: Equatable {
                            : CGSize(width: room.width, height: depth - Self.distance)
 
         var made = showsPictures ? Self.cards(windows, height: previewHeight, stacked: isSide) : nil
-        if let cards = made, cards.size.width > limit.width || cards.size.height > limit.height { made = nil }
+        // One row for all windows of the app, below the cards.
+        if hasTransport, var cards = made {
+            let top = cards.size.height - 2, width = Self.keySize.width * 3 + Self.keyGap * 2
+            keys = (0..<3).map { CGRect(x: ((cards.size.width - width) / 2).rounded() + CGFloat($0) * (Self.keySize.width + Self.keyGap), y: top,
+                                        width: Self.keySize.width, height: Self.keySize.height) }
+            cards.size.height = top + Self.keySize.height + Self.slabPadding + 2
+            made = cards
+        }
+        if let cards = made, cards.size.width > limit.width || cards.size.height > limit.height { (made, keys) = (nil, []) }
         if let cards = made {
             style = isSide ? .column : .row
             cells = cards.cells
@@ -131,6 +142,8 @@ struct PeekLayout: Equatable {
         guard slab.contains(point) else { return nil }
         return CGPoint(x: point.x - slab.minX, y: slab.maxY - point.y + scroll)
     }
+
+    func key(at point: CGPoint) -> Int? { local(point, scroll: 0).flatMap { point in keys.firstIndex { $0.insetBy(dx: -Self.keyGap / 2, dy: -3).contains(point) } } }
 
     /// The gap between two cards belongs to them, so the highlight never blinks.
     func cell(at point: CGPoint, scroll: CGFloat) -> Int? {

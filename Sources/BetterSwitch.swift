@@ -21,6 +21,9 @@ final class BetterSwitch: BetterApp {
                 ])
     }
 
+    /// ⌘Tab has to work whether or not the settings are open.
+    override var outlivesItsWindows: Bool { true }
+
     override func makePages() -> [SettingsPage] {
         [SettingsPage("General", symbol: "gearshape") { [settings] in SettingsView(settings: settings) }]
     }

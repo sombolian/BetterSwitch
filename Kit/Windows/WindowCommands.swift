@@ -19,6 +19,16 @@ enum WindowActions {
         return true
     }
 
+    /// Makes an app the active one and leaves its windows alone: for one whose
+    /// window is still on its way. The menu bar, the keyboard and everybody who
+    /// wants to know who is in front follow at once.
+    @discardableResult static func makeActive(pid: pid_t) -> Bool {
+        var process = ProcessSerialNumber()
+        guard pid != getpid(), let find = SystemCalls.processForPID, let setFront = SystemCalls.setFront, find(pid, &process) == noErr else { return false }
+        let userGenerated: UInt32 = 0x200, noWindows: UInt32 = 0x400
+        return setFront(&process, 0, userGenerated | noWindows) == .success
+    }
+
     /// The front process still has to be told which of its windows is key.
     /// These are the two event records a click on the window would produce.
     private static func makeKey(_ window: CGWindowID, of process: inout ProcessSerialNumber) {
@@ -147,7 +157,10 @@ enum WindowActions {
 
     /// The event a click in the Dock sends. It goes to one exact process, so a
     /// second instance of the same app is never mistaken for the first.
+    /// Never for ourselves: that event would be handled right here, on this
+    /// thread, and windows belong to the main one. See `OwnWindows.reopen`.
     static func reopen(_ app: NSRunningApplication) -> Bool {
+        guard app.processIdentifier != getpid() else { return false }
         let event = NSAppleEventDescriptor(
             eventClass: AEEventClass(kCoreEventClass), eventID: AEEventID(kAEReopenApplication),
             targetDescriptor: NSAppleEventDescriptor(processIdentifier: app.processIdentifier),

@@ -15,6 +15,8 @@ final class PeekController {
     var onTargetChange: (() -> Void)?
     /// Where the pointer is. Tests supply their own, so they never move the real one.
     var pointer: () -> CGPoint = { NSEvent.mouseLocation }
+    /// The buttons of a player, for the few apps that have them.
+    var transportOf: (PeekTarget) -> PeekTransport? = { _ in nil }
     /// Where the windows come from. Tests supply their own.
     var windowsOf: (Set<pid_t>) -> [WindowInfo] = { WindowEngine.shared.windows(of: $0) }
 
@@ -58,6 +60,7 @@ final class PeekController {
     init() {
         model.choose = { [weak self] in self?.choose($0) }
         model.quit = { [weak self] in self?.quit($0) }
+        model.press = { [weak self] in self?.press($0) }
         engine.changed.sink { [weak self] in self?.windowsChanged() }.store(in: &subscriptions)
         for (center, name) in [
             (NotificationCenter.default, NSApplication.didChangeScreenParametersNotification),
@@ -287,13 +290,15 @@ final class PeekController {
         let windows = windows(for: target)
         guard !windows.isEmpty else { return }
         let items = windows.map { PeekItem(window: $0, icon: engine.app($0.pid)?.icon ?? target.icon) }
+        let transport = transportOf(target)
+        if let transport, model.isPlaying != transport.isPlaying { model.isPlaying = transport.isPlaying }
         let screen = target.screen
         var area = screen.frame
         area.size.height = screen.visibleFrame.maxY - area.minY // below the menu bar
         let layout = PeekLayout(
             windows: windows.map(\.frame.size), titleWidths: windows.map { Self.width($0.displayTitle) },
             anchor: target.anchor, edge: target.edge, area: area, previewHeight: settings.previewHeight,
-            showsPictures: CGPreflightScreenCaptureAccess())
+            showsPictures: CGPreflightScreenCaptureAccess(), hasTransport: transport != nil)
         let scene = PeekModel.Scene(key: target.key, items: items, layout: layout)
         let newcomers = windows.filter { model.pictures[$0.id] == nil }
         for window in newcomers { model.pictures[window.id] = thumbnails.cached(window) }
@@ -306,6 +311,11 @@ final class PeekController {
         }
         if layout.style != .list { loadPictures(windows) }
     }
+
+    /// Another song, or none any more.
+    func transportChanged() { rebuild(animated: true) }
+
+    private func press(_ key: PeekTransport.Key) { target.flatMap(transportOf)?.act(key) }
 
     private static func width(_ text: String) -> CGFloat {
         (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 12)]).width.rounded(.up)
@@ -394,10 +404,13 @@ final class PeekController {
             highlight(index.flatMap { model.scene?.items[$0].id })
             let onPower = index.map { layout.isOnPower(point, cell: $0, scroll: model.scroll) } ?? false
             if model.isOnPower != onPower { model.isOnPower = onPower }
+            let key = layout.key(at: point).flatMap(PeekTransport.Key.init)
+            if model.key != key { model.key = key }
             return
         }
         if !highlightIsFromWheel { highlight(nil) }
         if model.isOnPower { model.isOnPower = false }
+        if model.key != nil { model.key = nil }
         if target.anchor.insetBy(dx: -4, dy: -4).contains(point) { outsideSince = nil; return }
         if highlightIsFromWheel { highlight(nil) }
         // On another icon: either it is next, or the pointer comes back.
@@ -509,6 +522,8 @@ final class PeekController {
 
 extension PeekController: PeekPanelEvents {
     func clicked(at point: CGPoint) {
+        // The preview stays, so that one can skip again.
+        if let key = model.scene?.layout.key(at: point).flatMap(PeekTransport.Key.init) { return press(key) }
         guard let hit = window(at: point) else { return }
         if hit.isOnPower { quit(hit.window.id) } else { choose(hit.window.id) }
     }

@@ -12,8 +12,14 @@ enum OwnWindows {
     static var all: [NSWindow] {
         NSApp?.windows.filter {
             $0.styleMask.contains(.titled) && !($0 is NSPanel) && $0.windowNumber > 0
-                && ($0.isVisible || $0.isMiniaturized || NSApp.isHidden) && $0.canBecomeMain
+                && ($0.isMiniaturized || ($0.isVisible || NSApp.isHidden) && $0.canBecomeMain) // one in the Dock can't become main
         } ?? []
+    }
+
+    /// What a click on our own icon does without a window to bring forward.
+    static func reopen() {
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        _ = NSApp.delegate?.applicationShouldHandleReopen?(NSApp, hasVisibleWindows: false)
     }
 
     static func window(_ id: CGWindowID) -> NSWindow? { all.first { $0.windowNumber == Int(id) } }

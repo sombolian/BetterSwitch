@@ -23,9 +23,12 @@ final class PeekModel: ObservableObject {
     /// Asked to close or quit, not gone yet.
     @Published var leaving: Set<String> = []
     @Published var scroll: CGFloat = 0
+    @Published var isPlaying = false
+    @Published var key: PeekTransport.Key?
 
     var choose: (String) -> Void = { _ in }
     var quit: (String) -> Void = { _ in }
+    var press: (PeekTransport.Key) -> Void = { _ in }
 }
 
 /// The panel covers the screen and never changes size. Only the slab inside it
@@ -61,6 +64,7 @@ struct PeekStage: View {
                     .offset(x: cell.frame.minX, y: cell.frame.minY - model.scroll)
                     .transition(.opacity)
             }
+            if !scene.layout.keys.isEmpty { PeekTransportRow(isPlaying: model.isPlaying, hovered: model.key, keys: scene.layout.keys, act: model.press) }
         }
         .frame(width: scene.layout.slab.width, height: scene.layout.slab.height, alignment: .topLeading)
     }
