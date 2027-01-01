@@ -1,0 +1,8 @@
+build/
+out/
+*.err
+*.zip
+.DS_Store
+*.xcuserstate
+.swiftpm/
+.build/
