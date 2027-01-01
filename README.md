@@ -4,15 +4,21 @@
 <p align="center"><a href="https://github.com/sombolian/BetterSwitch/releases/latest"><img src="docs/images/download.svg" height="44" alt="Download BetterSwitch for Mac"></a></p>
 <p align="center"><sub>Free and open source · macOS 14 or later · Apple silicon</sub></p>
 
-![The window switcher open over a desktop, with six windows and one selected](docs/images/overlay.png)
+![Animation: Command and Tab open the switcher with pictures of six windows, Tab steps through them, and letting go brings the chosen window forward](docs/images/switch.gif)
 
 Tap **⌘Tab** to go back to the last window. Hold **⌘** to see them all, press **Tab** until the right one is outlined, and let go.
 
 - **Every window by itself.** Three browser windows are three pictures, not one icon.
 - **Nothing gets lost.** Minimized windows and windows on other Spaces are there too, in the order you last used them.
 - **Keyboard or mouse.** Use the arrow keys, or point and click.
-- **Tidy up on the way.** Close, minimize, hide or quit without leaving the switcher.
+- **Tidy up on the way.** Close, minimize, hide or quit [without leaving the switcher](#close-and-minimize-windows-from-the-switcher).
 - **⌘Tab by default,** or ⌥Tab, where Alt is on a Windows keyboard. **⌘&#96;** shows only the windows of the app you’re in.
+
+## Close and minimize windows from the switcher
+
+Keep holding **⌘** and press a letter. The window goes, the others move up, and you carry on.
+
+![Animation: in the open switcher one window is closed with W, one is minimized with M and one app is quit with Q](docs/images/tidy.gif)
 
 | While you hold ⌘ | |
 | --- | --- |
@@ -23,6 +29,10 @@ Tap **⌘Tab** to go back to the last window. Hold **⌘** to see them all, pres
 | **H** | Hide the app, or show it again |
 | **Q**, or the power button | Quit the app |
 | **Esc** | Never mind |
+
+## Many windows at once
+
+The pictures get smaller so that more of them fit. Minimized windows are dimmed. When even the smallest size isn’t enough, the list scrolls.
 
 ![Thirty windows in the switcher at once](docs/images/many.png)
 
@@ -124,7 +134,7 @@ Every new build needs its permissions again. `KEEP_PERMISSIONS=1 ./build.sh --in
 
 ## More for the Mac
 
-[BetterSnap](https://github.com/sombolian/BetterSnap) (snipping tool that copies text in 18 languages) · [BetterPreview](https://github.com/sombolian/BetterPreview) (window previews on Apple’s Dock) · [BetterDock](https://github.com/sombolian/BetterDock) (a Dock with one icon per app) · [LidAwake](https://github.com/sombolian/lidawake-mac) (keep a closed MacBook awake)
+[BetterSnap](https://github.com/sombolian/BetterSnap) (snipping tool that copies text in 18 languages) · [BetterPreview](https://github.com/sombolian/BetterPreview) (window previews on Apple’s Dock) · [BetterDock](https://github.com/sombolian/BetterDock) (a Dock with one icon per app, widgets, and a live card that shows your music, timers and what just happened) · [LidAwake](https://github.com/sombolian/lidawake-mac) (keep a closed MacBook awake)
 
 ## License
 
