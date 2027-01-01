@@ -124,7 +124,7 @@ Every new build needs its permissions again. `KEEP_PERMISSIONS=1 ./build.sh --in
 
 ## More for the Mac
 
-BetterSnap (snipping tool, coming soon) · [BetterPreview](https://github.com/sombolian/BetterPreview) (window previews on Apple’s Dock) · BetterDock (a Dock with one icon per app, coming soon) · [LidAwake](https://github.com/sombolian/lidawake-mac) (keep a closed MacBook awake)
+[BetterSnap](https://github.com/sombolian/BetterSnap) (snipping tool that copies text in 18 languages) · [BetterPreview](https://github.com/sombolian/BetterPreview) (window previews on Apple’s Dock) · [BetterDock](https://github.com/sombolian/BetterDock) (a Dock with one icon per app) · [LidAwake](https://github.com/sombolian/lidawake-mac) (keep a closed MacBook awake)
 
 ## License
 
